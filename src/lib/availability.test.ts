@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { checkAvailability } from "@/lib/availability";
-import type { Room, Booking, Interval, CheckOutcome } from "@/types";
+import type { Room, Booking, CheckOutcome } from "@/types";
 
 const CURRENT_TIME = 540;
 
@@ -35,13 +35,7 @@ function snapshotBookings(bookings: Booking[]): Booking[] {
   return bookings.map((b) => ({ ...b }));
 }
 
-function run(start: number, end: number): {
-  outcome: CheckOutcome;
-  room: Room;
-  bookings: Booking[];
-  roomSnapshot: Room;
-  bookingsSnapshot: Booking[];
-} {
+function run(start: number, end: number) {
   const room = makeRoom();
   const bookings = makeBookings();
   const roomSnapshot = snapshotRoom(room);
@@ -226,7 +220,8 @@ describe("checkAvailability", () => {
     assertRoomUnchanged(room, roomSnapshot);
     assertBookingsUnchanged(bookings, bookingsSnapshot);
   });
-    it("T19 repeated check on a conflict stays unavailable and keeps data (AC4/AC5)", () => {
+
+  it("T19 repeated check on a conflict stays unavailable and keeps data (AC4/AC5)", () => {
     const room = makeRoom();
     const bookings = makeBookings();
     const snapshot = snapshotBookings(bookings);
