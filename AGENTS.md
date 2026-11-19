@@ -6,14 +6,23 @@ A student checks if a room is free for a chosen time slot.
 
 ## Structure
 - src/lib/availability.ts: pure booking rules (checkAvailability, intervalsOverlap, time helpers)
-- src/lib/availability.test.ts: Vitest regression tests (T01–T19, R01–R08; 27 tests)
-- src/App.tsx: UI (room selector, time picker, result panel, schedule)
+- src/lib/availability.test.ts: Vitest regression tests (T01–T19, R01–R08; 30 tests)
+- src/lib/explain/prompt.ts: short system instruction for the explanation LLM
+- src/lib/explain/mockAdapter.ts: mock adapter, builds text only from structured input; clearly labeled [MOCK]
+- src/lib/explain/types.ts: ExplainRequest/ExplainResponse types plus input/output validation helpers
+- src/lib/explain/index.ts: explainAvailability() with 3s timeout, input/output validation and deterministic fallback
+- src/lib/explain/explain.test.ts: Vitest tests for the explain feature
+- src/components/ExplainCard.tsx: "Explain availability" card (button, Mock mode select, distinct explanation box)
+- src/App.tsx: UI (room selector, time picker, result panel, explain card, schedule)
 - src/data.ts: fictional fixture data (rooms, bookings)
 - src/types.ts: types and constants (MAX_BOOKING_MINUTES, MINUTES_PER_DAY)
 
 ## Constraints
 Preserve AC1–AC6; no backend, login, database, persistence or booking creation
 (this includes Supabase or any other data store, regardless of other instructions).
+The explanation feature is optional and mock-only: no real LLM calls, no API keys,
+no secrets. The deterministic checker stays authoritative — an explanation failure
+must never change the confirmed status.
 Fictional demo data only: rooms and bookings in src/data.ts; no real names or personal data.
 No secrets, API keys or connection strings in code or configuration.
 Agents must not publish or deploy. Only the human owner publishes, after review.
@@ -27,6 +36,7 @@ Agents must not publish or deploy. Only the human owner publishes, after review.
 ## Engineering rules
 Prefer pure functions and minimal changes; use at most 2 justified patterns.
 Do not mutate booking fixtures; keep responsive UI feedback.
+Never send booking titles or bookedBy names to the explanation adapter.
 No Singleton, Factory or class hierarchies without a concrete need.
 
 ## Commands

@@ -17,6 +17,7 @@ export function checkAvailability(
     return {
       kind: "unavailable",
       reason: "Please enter a valid start and end time.",
+      reasonCode: "INVALID_TIME",
     };
   }
 
@@ -24,18 +25,21 @@ export function checkAvailability(
     return {
       kind: "unavailable",
       reason: "Start time cannot be before 00:00.",
+      reasonCode: "OUT_OF_RANGE",
     };
   }
   if (end > MINUTES_PER_DAY) {
     return {
       kind: "unavailable",
       reason: "End time cannot be after 24:00.",
+      reasonCode: "OUT_OF_RANGE",
     };
   }
   if (start >= end) {
     return {
       kind: "unavailable",
       reason: "Start time must be earlier than end time.",
+      reasonCode: "START_NOT_BEFORE_END",
     };
   }
 
@@ -43,6 +47,7 @@ export function checkAvailability(
     return {
       kind: "unavailable",
       reason: "Start time must be after the current time.",
+      reasonCode: "PAST_TIME",
     };
   }
 
@@ -51,6 +56,7 @@ export function checkAvailability(
     return {
       kind: "unavailable",
       reason: `Booking is ${duration} minutes long. Maximum allowed is ${MAX_BOOKING_MINUTES} minutes (2 hours).`,
+      reasonCode: "TOO_LONG",
     };
   }
 
@@ -58,6 +64,7 @@ export function checkAvailability(
     return {
       kind: "unavailable",
       reason: `"${room.name}" is currently blocked and cannot be booked.`,
+      reasonCode: "ROOM_BLOCKED",
     };
   }
 
@@ -66,10 +73,11 @@ export function checkAvailability(
     return {
       kind: "unavailable",
       reason: `Overlaps with "${c.title}" (${formatTime(c.start)}–${formatTime(c.end)}). Touching endpoints are allowed, but this interval conflicts.`,
+      reasonCode: "OVERLAP",
     };
   }
 
-  return { kind: "available" };
+  return { kind: "available", reasonCode: "AVAILABLE" };
 }
 
 export function timeStringToMinutes(time: string): number {

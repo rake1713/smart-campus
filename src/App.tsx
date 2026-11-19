@@ -10,8 +10,9 @@ import {
   CalendarCheck,
   Info,
 } from "lucide-react";
-import type { Room, Booking, CheckOutcome } from "@/types";
+import type { Room, Booking, CheckOutcome, ReasonCode } from "@/types";
 import { MAX_BOOKING_MINUTES } from "@/types";
+import { ExplainCard } from "@/components/ExplainCard";
 import { rooms as initialRooms, bookings as initialBookings } from "@/data";
 import {
   checkAvailability,
@@ -63,6 +64,17 @@ function App() {
   }, [startTime, endTime, selectedRoom, roomBookings, currentTime]);
 
   const duration = timeStringToMinutes(endTime) - timeStringToMinutes(startTime);
+
+  const explainRequest = useMemo(() => {
+    const code: ReasonCode = outcome?.kind === "available" || outcome?.kind === "unavailable" ? outcome.reasonCode : "INVALID_TIME";
+    return {
+      roomLabel: selectedRoom.name.slice(0, 60),
+      start: startTime,
+      end: endTime,
+      isAvailable: outcome?.kind === "available",
+      reasonCode: code,
+    };
+  }, [outcome, selectedRoom.name, startTime, endTime]);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
@@ -224,6 +236,9 @@ function App() {
               </div>
             </div>
           )}
+
+          {/* Explain availability (generated, distinct from confirmed result) */}
+          {outcome && <ExplainCard request={explainRequest} />}
         </section>
 
         {/* Right: Schedule */}

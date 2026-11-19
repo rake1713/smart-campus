@@ -20,9 +20,19 @@ export interface Interval {
   end: number;
 }
 
+export type ReasonCode =
+  | "AVAILABLE"
+  | "INVALID_TIME"
+  | "OUT_OF_RANGE"
+  | "START_NOT_BEFORE_END"
+  | "PAST_TIME"
+  | "TOO_LONG"
+  | "ROOM_BLOCKED"
+  | "OVERLAP";
+
 export type CheckOutcome =
-  | { kind: "available" }
-  | { kind: "unavailable"; reason: string };
+  | { kind: "available"; reasonCode: ReasonCode }
+  | { kind: "unavailable"; reason: string; reasonCode: ReasonCode };
 
 export const MINUTES_PER_DAY = 1440;
 export const MAX_BOOKING_MINUTES = 120;
