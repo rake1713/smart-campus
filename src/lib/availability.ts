@@ -13,6 +13,13 @@ export function checkAvailability(
 ): CheckOutcome {
   const { start, end } = interval;
 
+  if (!Number.isFinite(start) || !Number.isFinite(end)) {
+    return {
+      kind: "unavailable",
+      reason: "Please enter a valid start and end time.",
+    };
+  }
+
   if (start < 0) {
     return {
       kind: "unavailable",
@@ -66,8 +73,13 @@ export function checkAvailability(
 }
 
 export function timeStringToMinutes(time: string): number {
-  const [h, m] = time.split(":").map(Number);
-  return h * 60 + (m || 0);
+  const parts = time.split(":");
+  if (parts.length !== 2) return NaN;
+  const [h, m] = parts.map(Number);
+  if (!Number.isInteger(h) || !Number.isInteger(m) || h < 0 || h > 23 || m < 0 || m > 59) {
+    return NaN;
+  }
+  return h * 60 + m;
 }
 
 function toHourMin(minutes: number): { h: number; m: number } {
@@ -84,4 +96,11 @@ export function formatTime(minutes: number): string {
   const period = h >= 12 ? "PM" : "AM";
   const displayH = h === 0 ? 12 : h > 12 ? h - 12 : h;
   return `${displayH}:${String(m).padStart(2, "0")} ${period}`;
+}
+
+export function formatTimeShort(minutes: number): string {
+  const { h } = toHourMin(minutes);
+  const period = h >= 12 ? "PM" : "AM";
+  const displayH = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  return `${displayH} ${period}`;
 }

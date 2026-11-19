@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Clock,
   DoorClosed,
@@ -18,6 +18,7 @@ import {
   timeStringToMinutes,
   minutesToTimeString,
   formatTime,
+  formatTimeShort,
 } from "@/lib/availability";
 
 function minutesNow(): number {
@@ -28,7 +29,14 @@ function minutesNow(): number {
 function App() {
   const [rooms] = useState<Room[]>(initialRooms);
   const [bookings] = useState<Booking[]>(initialBookings);
-  const [currentTime] = useState(minutesNow);
+  const [currentTime, setCurrentTime] = useState(minutesNow);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setCurrentTime(minutesNow());
+    }, 30_000);
+    return () => clearInterval(id);
+  }, []);
 
   const [selectedRoomId, setSelectedRoomId] = useState<string>(initialRooms[0].id);
   const [startTime, setStartTime] = useState<string>(
@@ -243,11 +251,11 @@ function App() {
                     >
                       <div className="flex flex-col items-center justify-center w-14 shrink-0">
                         <span className="text-xs font-bold text-teal-700">
-                          {formatTime(b.start).replace(/:\d{2} /, " ")}
+                          {formatTimeShort(b.start)}
                         </span>
                         <span className="text-[10px] text-slate-400">to</span>
                         <span className="text-xs font-bold text-teal-700">
-                          {formatTime(b.end).replace(/:\d{2} /, " ")}
+                          {formatTimeShort(b.end)}
                         </span>
                       </div>
                       <div className="min-w-0 border-l border-slate-200 pl-3">

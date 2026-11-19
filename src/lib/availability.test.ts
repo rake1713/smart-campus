@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { checkAvailability } from "@/lib/availability";
+import { checkAvailability, formatTimeShort, timeStringToMinutes } from "@/lib/availability";
 import type { Room, Booking, CheckOutcome } from "@/types";
 
 const CURRENT_TIME = 540;
@@ -230,5 +230,122 @@ describe("checkAvailability", () => {
     expectUnavailable(first, "Overlaps");
     expectUnavailable(second, "Overlaps");
     assertBookingsUnchanged(bookings, snapshot);
+  });
+});
+
+describe("checkAvailability regression suite", () => {
+  it("R01 535–570 start before current time -> unavailable (AC1: reject past requests)", () => {
+    const room = makeRoom();
+    const roomSnapshot = snapshotRoom(room);
+    const bookings: Booking[] = [];
+    const bookingsSnapshot = snapshotBookings(bookings);
+    const outcome = checkAvailability({ start: 535, end: 570 }, room, bookings, CURRENT_TIME);
+    expectUnavailable(outcome, "current time");
+    assertRoomUnchanged(room, roomSnapshot);
+    assertBookingsUnchanged(bookings, bookingsSnapshot);
+  });
+
+  it("R02 800–760 reversed interval -> unavailable (AC1: reject start >= end)", () => {
+    const room = makeRoom();
+    const roomSnapshot = snapshotRoom(room);
+    const bookings: Booking[] = [];
+    const bookingsSnapshot = snapshotBookings(bookings);
+    const outcome = checkAvailability({ start: 800, end: 760 }, room, bookings, CURRENT_TIME);
+    expectUnavailable(outcome, "earlier than end time");
+    assertRoomUnchanged(room, roomSnapshot);
+    assertBookingsUnchanged(bookings, bookingsSnapshot);
+  });
+
+  it("R03 660–781 121-minute duration -> unavailable (AC2: reject > 120 min)", () => {
+    const room = makeRoom();
+    const roomSnapshot = snapshotRoom(room);
+    const bookings: Booking[] = [];
+    const bookingsSnapshot = snapshotBookings(bookings);
+    const outcome = checkAvailability({ start: 660, end: 781 }, room, bookings, CURRENT_TIME);
+    expectUnavailable(outcome, "Maximum");
+    assertRoomUnchanged(room, roomSnapshot);
+    assertBookingsUnchanged(bookings, bookingsSnapshot);
+  });
+
+  it("R04 660–720 on a blocked room -> unavailable (AC3: reject blocked room)", () => {
+    const room = makeRoom();
+    room.isBlocked = true;
+    const roomSnapshot = snapshotRoom(room);
+    const bookings: Booking[] = [];
+    const bookingsSnapshot = snapshotBookings(bookings);
+    const outcome = checkAvailability({ start: 660, end: 720 }, room, bookings, CURRENT_TIME);
+    expectUnavailable(outcome, "blocked");
+    assertRoomUnchanged(room, roomSnapshot);
+    assertBookingsUnchanged(bookings, bookingsSnapshot);
+  });
+
+  it("R05 630–690 overlaps existing booking -> unavailable (AC4: reject overlaps)", () => {
+    const room = makeRoom();
+    const roomSnapshot = snapshotRoom(room);
+    const bookings = makeBookings();
+    const bookingsSnapshot = snapshotBookings(bookings);
+    const outcome = checkAvailability({ start: 630, end: 690 }, room, bookings, CURRENT_TIME);
+    expectUnavailable(outcome, "Overlaps");
+    assertRoomUnchanged(room, roomSnapshot);
+    assertBookingsUnchanged(bookings, bookingsSnapshot);
+  });
+
+  it("R06 660–720 touches existing booking endpoint -> available (AC4: touching allowed)", () => {
+    const room = makeRoom();
+    const roomSnapshot = snapshotRoom(room);
+    const bookings = makeBookings();
+    const bookingsSnapshot = snapshotBookings(bookings);
+    const outcome = checkAvailability({ start: 660, end: 720 }, room, bookings, CURRENT_TIME);
+    expectAvailable(outcome);
+    assertRoomUnchanged(room, roomSnapshot);
+    assertBookingsUnchanged(bookings, bookingsSnapshot);
+  });
+
+  it("R07 unchanged fixtures after multiple mixed checks (AC5: no mutation)", () => {
+    const room = makeRoom();
+    const roomSnapshot = snapshotRoom(room);
+    const bookings = makeBookings();
+    const bookingsSnapshot = snapshotBookings(bookings);
+    const checks: Array<[number, number]> = [
+      [535, 570],
+      [800, 760],
+      [660, 781],
+      [630, 690],
+      [660, 720],
+      [570, 600],
+    ];
+    for (const [s, e] of checks) {
+      checkAvailability({ start: s, end: e }, room, bookings, CURRENT_TIME);
+    }
+    assertRoomUnchanged(room, roomSnapshot);
+    assertBookingsUnchanged(bookings, bookingsSnapshot);
+  });
+
+  it("R08 formatTimeShort returns hour with period, no minutes (UI helper)", () => {
+    expect(formatTimeShort(540)).toBe("9 AM");
+    expect(formatTimeShort(780)).toBe("1 PM");
+    expect(formatTimeShort(0)).toBe("12 AM");
+    expect(formatTimeShort(720)).toBe("12 PM");
+    expect(formatTimeShort(1380)).toBe("11 PM");
+  });
+});
+
+describe("Practice 11 risk regression", () => {
+  it("P01 NaN start -> unavailable, never available (risk R1)", () => {
+    const outcome = checkAvailability({ start: NaN, end: 600 }, makeRoom(), makeBookings(), CURRENT_TIME);
+    expect(outcome.kind).toBe("unavailable");
+  });
+
+  it("P02 cleared start field gives a clear invalid-time message (risk R1)", () => {
+    const start = timeStringToMinutes("");
+    const outcome = checkAvailability({ start, end: 720 }, makeRoom(), makeBookings(), CURRENT_TIME);
+    expect(outcome.kind).toBe("unavailable");
+    if (outcome.kind === "unavailable") expect(outcome.reason).toContain("valid");
+  });
+
+  it("P03 out-of-range time like 10:75 is not accepted (risk R1)", () => {
+    const start = timeStringToMinutes("10:75");
+    const outcome = checkAvailability({ start, end: 720 }, makeRoom(), makeBookings(), CURRENT_TIME);
+    expect(outcome.kind).toBe("unavailable");
   });
 });
