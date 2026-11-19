@@ -56,6 +56,7 @@ export function ExplainCard({ request }: ExplainCardProps) {
           <select
             value={mode}
             onChange={(e) => handleModeChange(e.target.value as MockMode)}
+            disabled={isLoading}
             className="rounded-md border border-amber-300 bg-white px-2 py-1.5 text-xs text-amber-900 focus:border-amber-400 focus:ring-2 focus:ring-amber-200 outline-none"
           >
             <option value="normal">Normal</option>

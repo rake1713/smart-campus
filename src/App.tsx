@@ -238,7 +238,12 @@ function App() {
           )}
 
           {/* Explain availability (generated, distinct from confirmed result) */}
-          {outcome && <ExplainCard request={explainRequest} />}
+          {outcome && (
+            <ExplainCard
+              key={`${selectedRoom.id}-${startTime}-${endTime}-${explainRequest.reasonCode}`}
+              request={explainRequest}
+            />
+          )}
         </section>
 
         {/* Right: Schedule */}

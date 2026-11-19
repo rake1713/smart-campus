@@ -66,6 +66,15 @@ describe("isValidExplanation", () => {
 
   it("rejects markdown", () => {
     expect(isValidExplanation("**bold** claim")).toBe(false);
+    expect(isValidExplanation("__bold__ claim")).toBe(false);
+    expect(isValidExplanation("# Title")).toBe(false);
+    expect(isValidExplanation("see [a](b) here")).toBe(false);
+    expect(isValidExplanation("run `code` now")).toBe(false);
+  });
+
+  it("accepts plain text containing ~ or # outside markdown constructs", () => {
+    expect(isValidExplanation("Arrive ~3 PM for the slot. It is free.")).toBe(true);
+    expect(isValidExplanation("Room #12 is free. No conflicts apply.")).toBe(true);
   });
 });
 

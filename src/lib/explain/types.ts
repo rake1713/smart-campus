@@ -56,7 +56,11 @@ export function isExplainRequest(value: unknown): value is ExplainRequest {
 export function isValidExplanation(value: unknown): value is string {
   if (typeof value !== "string") return false;
   if (value.length === 0 || value.length > 300) return false;
-  if (/<\/?[a-z][\s\S]*>/i.test(value) || /[*_#~`]| \* |\[.*\]\(.*\)/.test(value)) return false;
+  if (/<\/?[a-z][\s\S]*>/i.test(value)) return false;
+  if (/\*\*[^*]+\*\*|__[^_]+__/.test(value)) return false;
+  if (/`[^`]+`/.test(value)) return false;
+  if (/^#{1,6}\s/m.test(value)) return false;
+  if (/\[[^\]]+\]\([^)]+\)/.test(value)) return false;
   const sentences = value.split(/[.!?]+/).filter((s) => s.trim().length > 0);
   return sentences.length <= 2;
 }
