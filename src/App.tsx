@@ -10,17 +10,18 @@ import {
   CalendarCheck,
   Info,
 } from "lucide-react";
-import type { Room, Booking, CheckOutcome, ReasonCode } from "@/types";
+import type { Room, Booking } from "@/types";
 import { MAX_BOOKING_MINUTES } from "@/types";
 import { ExplainCard } from "@/components/ExplainCard";
 import { rooms as initialRooms, bookings as initialBookings } from "@/data";
 import {
-  checkAvailability,
   timeStringToMinutes,
   minutesToTimeString,
   formatTime,
   formatTimeShort,
 } from "@/lib/availability";
+import { checkContract } from "@/lib/contract";
+import type { ContractResult } from "@/lib/contract";
 
 function minutesNow(): number {
   const now = new Date();
@@ -40,12 +41,11 @@ function App() {
   }, []);
 
   const [selectedRoomId, setSelectedRoomId] = useState<string>(initialRooms[0].id);
+  const [roomBlocked, setRoomBlocked] = useState<boolean>(initialRooms[0].isBlocked);
   const [startTime, setStartTime] = useState<string>(
     minutesToTimeString(Math.ceil(currentTime / 30) * 30 + 30)
   );
-  const [endTime, setEndTime] = useState<string>(
-    minutesToTimeString(Math.ceil(currentTime / 30) * 30 + 90)
-  );
+  const [duration, setDuration] = useState<string>("60");
 
   const selectedRoom = useMemo(
     () => rooms.find((r) => r.id === selectedRoomId)!,
@@ -57,24 +57,29 @@ function App() {
     [bookings, selectedRoomId]
   );
 
-  const outcome: CheckOutcome | null = useMemo(() => {
-    const start = timeStringToMinutes(startTime);
-    const end = timeStringToMinutes(endTime);
-    return checkAvailability({ start, end }, selectedRoom, roomBookings, currentTime);
-  }, [startTime, endTime, selectedRoom, roomBookings, currentTime]);
+  const result: ContractResult = useMemo(
+    () =>
+      checkContract({
+        startTime,
+        durationMinutes: duration,
+        roomBlocked,
+        room: selectedRoom,
+        bookings: roomBookings,
+        now: currentTime,
+      }),
+    [startTime, duration, roomBlocked, selectedRoom, roomBookings, currentTime]
+  );
 
-  const duration = timeStringToMinutes(endTime) - timeStringToMinutes(startTime);
-
-  const explainRequest = useMemo(() => {
-    const code: ReasonCode = outcome?.kind === "available" || outcome?.kind === "unavailable" ? outcome.reasonCode : "INVALID_TIME";
-    return {
+  const explainRequest = useMemo(
+    () => ({
       roomLabel: selectedRoom.name.slice(0, 60),
       start: startTime,
-      end: endTime,
-      isAvailable: outcome?.kind === "available",
-      reasonCode: code,
-    };
-  }, [outcome, selectedRoom.name, startTime, endTime]);
+      end: minutesToTimeString(timeStringToMinutes(startTime) + Number(duration)),
+      isAvailable: result.available,
+      reasonCode: result.reasonCode,
+    }),
+    [result, selectedRoom.name, startTime, duration]
+  );
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
@@ -120,13 +125,13 @@ function App() {
                 return (
                   <button
                     key={room.id}
-                    onClick={() => setSelectedRoomId(room.id)}
-                    disabled={room.isBlocked}
+                    onClick={() => {
+                      setSelectedRoomId(room.id);
+                      setRoomBlocked(room.isBlocked);
+                    }}
                     className={[
                       "text-left rounded-xl border p-4 transition-all",
-                      room.isBlocked
-                        ? "border-slate-200 bg-slate-50 cursor-not-allowed opacity-70"
-                        : isSelected
+                      isSelected
                         ? "border-teal-500 bg-teal-50 ring-2 ring-teal-200"
                         : "border-slate-200 bg-white hover:border-teal-300 hover:shadow-sm",
                     ].join(" ")}
@@ -148,7 +153,7 @@ function App() {
                           <Ban className="w-3 h-3" /> Blocked
                         </span>
                       )}
-                      {!room.isBlocked && isSelected && (
+                      {isSelected && (
                         <CheckCircle2 className="w-5 h-5 text-teal-600 shrink-0" />
                       )}
                     </div>
@@ -165,7 +170,7 @@ function App() {
               <h2 className="font-semibold text-slate-900">Pick a Time Interval</h2>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block">
                 <span className="text-sm font-medium text-slate-700">Start time</span>
                 <input
@@ -176,15 +181,28 @@ function App() {
                 />
               </label>
               <label className="block">
-                <span className="text-sm font-medium text-slate-700">End time</span>
+                <span className="text-sm font-medium text-slate-700">Duration (minutes)</span>
                 <input
-                  type="time"
-                  value={endTime}
-                  onChange={(e) => setEndTime(e.target.value)}
+                  type="number"
+                  min={1}
+                  step={1}
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
                   className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none transition"
                 />
               </label>
             </div>
+
+            <label className="flex items-center gap-3 rounded-lg bg-slate-50 px-3 py-2.5">
+              <input
+                type="checkbox"
+                role="switch"
+                checked={roomBlocked}
+                onChange={(e) => setRoomBlocked(e.target.checked)}
+                className="w-4 h-4 accent-teal-600"
+              />
+              <span className="text-sm font-medium text-slate-700">Room is blocked</span>
+            </label>
 
             <div className="flex items-center gap-2 text-xs text-slate-500 bg-slate-50 rounded-lg px-3 py-2.5">
               <Info className="w-4 h-4 shrink-0" />
@@ -196,54 +214,47 @@ function App() {
           </div>
 
           {/* Result */}
-          {outcome && (
-            <div
-              className={[
-                "rounded-2xl border p-5 transition-all",
-                outcome.kind === "available"
-                  ? "border-emerald-200 bg-emerald-50"
-                  : "border-red-200 bg-red-50",
-              ].join(" ")}
-            >
-              <div className="flex items-start gap-3">
-                {outcome.kind === "available" ? (
-                  <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
-                ) : (
-                  <XCircle className="w-6 h-6 text-red-600 shrink-0 mt-0.5" />
-                )}
-                <div className="min-w-0">
-                  <p
-                    className={[
-                      "text-base font-bold",
-                      outcome.kind === "available" ? "text-emerald-700" : "text-red-700",
-                    ].join(" ")}
-                  >
-                    {outcome.kind === "available" ? "Available" : "Unavailable"}
-                  </p>
-                  <p
-                    className={[
-                      "text-sm mt-0.5",
-                      outcome.kind === "available" ? "text-emerald-700" : "text-red-700",
-                    ].join(" ")}
-                  >
-                    {outcome.kind === "available"
-                      ? `"${selectedRoom.name}" is free from ${formatTime(
-                          timeStringToMinutes(startTime)
-                        )} to ${formatTime(timeStringToMinutes(endTime))} (${duration} min).`
-                      : outcome.reason}
-                  </p>
-                </div>
+          <div
+            className={[
+              "rounded-2xl border p-5 transition-all",
+              result.available
+                ? "border-emerald-200 bg-emerald-50"
+                : "border-red-200 bg-red-50",
+            ].join(" ")}
+          >
+            <div className="flex items-start gap-3">
+              {result.available ? (
+                <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
+              ) : (
+                <XCircle className="w-6 h-6 text-red-600 shrink-0 mt-0.5" />
+              )}
+              <div className="min-w-0">
+                <p
+                  className={[
+                    "text-base font-bold",
+                    result.available ? "text-emerald-700" : "text-red-700",
+                  ].join(" ")}
+                >
+                  {result.available ? "Available" : "Unavailable"}
+                </p>
+                <p
+                  className={[
+                    "text-sm mt-0.5",
+                    result.available ? "text-emerald-700" : "text-red-700",
+                  ].join(" ")}
+                >
+                  {result.message}
+                </p>
+                <p className="text-xs text-slate-500 mt-1.5">Reason code: {result.reasonCode}</p>
               </div>
             </div>
-          )}
+          </div>
 
           {/* Explain availability (generated, distinct from confirmed result) */}
-          {outcome && (
-            <ExplainCard
-              key={`${selectedRoom.id}-${startTime}-${endTime}-${explainRequest.reasonCode}`}
-              request={explainRequest}
-            />
-          )}
+          <ExplainCard
+            key={`${selectedRoom.id}-${startTime}-${duration}-${roomBlocked}-${explainRequest.reasonCode}`}
+            request={explainRequest}
+          />
         </section>
 
         {/* Right: Schedule */}

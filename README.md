@@ -165,3 +165,33 @@ call. Keep the same `ExplainResponse` contract, the same validation, and the
 - Timers of the timeout and slow mode are not cleared.
 - A name with "Dr." or "St." is counted as more than one sentence and falls back.
 - The fallback is shown under the same "Generated explanation (mock)" header.
+
+## Practice 13 — code-based vs low-code
+
+The same availability contract was built twice and tested with the same 8 cases (T1–T8).
+
+### Code-based (this React app)
+
+- `src/lib/contract.ts` — `validateDuration()` and `checkContract()`: takes start
+  time + duration + "room is blocked" and calls the unchanged `checkAvailability()`.
+- `src/lib/contract.test.ts` — T1–T8 plus 3 duration edge cases (11 tests).
+- `src/lib/reasons.ts` — reason codes, new `INVALID_DURATION`.
+- `src/App.tsx` — duration input, "Room is blocked" switch, reason code shown,
+  one column below 640px.
+- `availability.ts`, `availability.test.ts` and `data.ts` are byte-identical to Practice 12.
+
+Run: `npm install && npx vitest run` → 3 files, 63 tests.
+
+### Low-code (Appsmith)
+
+- `lowcode/smart-campus-low-code.json` — Appsmith export (Import application in Appsmith).
+- `lowcode/Checker.js` — the JS object with the rules and the T1–T8 harness (`summary()`).
+- `lowcode/contract.md` — the shared contract and test list.
+
+Simulated parts: bookings are a static array, the rules are a JS object (no visual
+rule for overlap), start time is a text input with a regex, tests run in a hand-made
+harness with "now" fixed at 14:00.
+
+### Known issue
+
+`npm audit --omit=dev` reports 1 high (`ws`, via the unused `@supabase/supabase-js`).

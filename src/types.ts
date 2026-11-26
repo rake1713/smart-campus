@@ -20,15 +20,8 @@ export interface Interval {
   end: number;
 }
 
-export type ReasonCode =
-  | "AVAILABLE"
-  | "INVALID_TIME"
-  | "OUT_OF_RANGE"
-  | "START_NOT_BEFORE_END"
-  | "PAST_TIME"
-  | "TOO_LONG"
-  | "ROOM_BLOCKED"
-  | "OVERLAP";
+export type { ReasonCode } from "@/lib/reasons";
+import type { ReasonCode } from "@/lib/reasons";
 
 export type CheckOutcome =
   | { kind: "available"; reasonCode: ReasonCode }

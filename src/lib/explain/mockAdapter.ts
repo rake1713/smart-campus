@@ -11,6 +11,8 @@ function buildMockText(req: ExplainRequest): string {
   switch (reasonCode) {
     case "INVALID_TIME":
       return `${roomLabel} could not be checked because one of the times is not a valid HH:MM value. Enter both times again to get a result.`;
+    case "INVALID_DURATION":
+      return `The requested slot for ${roomLabel} could not be checked because the duration is not a whole number of minutes greater than 0. Enter a duration in whole minutes.`;
     case "OUT_OF_RANGE":
       return `${roomLabel} cannot be booked from ${start} to ${end} because times must fall within the day, from 00:00 to 24:00. Adjust the times to stay inside that range.`;
     case "START_NOT_BEFORE_END":

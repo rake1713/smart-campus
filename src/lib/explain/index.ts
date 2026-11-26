@@ -8,6 +8,7 @@ export function buildFallbackExplanation(req: ExplainRequest): string {
   const reasonText: Record<string, string> = {
     AVAILABLE: "the requested slot is free",
     INVALID_TIME: "one of the times entered is not valid",
+    INVALID_DURATION: "the duration entered is not a whole number of minutes greater than 0",
     OUT_OF_RANGE: "the times fall outside the allowed 00:00–24:00 range",
     START_NOT_BEFORE_END: "the start time is not earlier than the end time",
     PAST_TIME: "the start time is not after the current time",
