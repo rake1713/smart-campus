@@ -22,6 +22,7 @@ import {
 } from "@/lib/availability";
 import { checkContract } from "@/lib/contract";
 import type { ContractResult } from "@/lib/contract";
+import { toResultView } from "@/lib/present";
 
 function minutesNow(): number {
   const now = new Date();
@@ -69,6 +70,8 @@ function App() {
       }),
     [startTime, duration, roomBlocked, selectedRoom, roomBookings, currentTime]
   );
+
+  const view = toResultView(result);
 
   const explainRequest = useMemo(
     () => ({
@@ -215,15 +218,17 @@ function App() {
 
           {/* Result */}
           <div
+            role="status"
+            aria-live="polite"
             className={[
               "rounded-2xl border p-5 transition-all",
-              result.available
+              view.tone === "success"
                 ? "border-emerald-200 bg-emerald-50"
                 : "border-red-200 bg-red-50",
             ].join(" ")}
           >
             <div className="flex items-start gap-3">
-              {result.available ? (
+              {view.tone === "success" ? (
                 <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
               ) : (
                 <XCircle className="w-6 h-6 text-red-600 shrink-0 mt-0.5" />
@@ -232,20 +237,20 @@ function App() {
                 <p
                   className={[
                     "text-base font-bold",
-                    result.available ? "text-emerald-700" : "text-red-700",
+                    view.tone === "success" ? "text-emerald-700" : "text-red-700",
                   ].join(" ")}
                 >
-                  {result.available ? "Available" : "Unavailable"}
+                  {view.heading}
                 </p>
                 <p
                   className={[
                     "text-sm mt-0.5",
-                    result.available ? "text-emerald-700" : "text-red-700",
+                    view.tone === "success" ? "text-emerald-700" : "text-red-700",
                   ].join(" ")}
                 >
-                  {result.message}
+                  {view.message}
                 </p>
-                <p className="text-xs text-slate-500 mt-1.5">Reason code: {result.reasonCode}</p>
+                <p className="text-xs text-slate-500 mt-1.5">{view.codeLine}</p>
               </div>
             </div>
           </div>
