@@ -24,6 +24,7 @@ import { checkContract } from "@/lib/contract";
 import type { ContractResult } from "@/lib/contract";
 import { toResultView } from "@/lib/present";
 import { defaultStartTime } from "@/lib/defaults";
+import { resolveNow } from "@/lib/clock";
 
 function minutesNow(): number {
   const now = new Date();
@@ -44,6 +45,8 @@ function App() {
 
   const [selectedRoomId, setSelectedRoomId] = useState<string>(initialRooms[0].id);
   const [roomBlocked, setRoomBlocked] = useState<boolean>(initialRooms[0].isBlocked);
+  const [testClock, setTestClock] = useState<string>("");
+  const clock = resolveNow(testClock, currentTime);
   const [startTime, setStartTime] = useState<string>(() => defaultStartTime(currentTime));
   const [duration, setDuration] = useState<string>("60");
 
@@ -65,9 +68,9 @@ function App() {
         roomBlocked,
         room: selectedRoom,
         bookings: roomBookings,
-        now: currentTime,
+        now: clock.now,
       }),
-    [startTime, duration, roomBlocked, selectedRoom, roomBookings, currentTime]
+    [startTime, duration, roomBlocked, selectedRoom, roomBookings, clock.now]
   );
 
   const view = toResultView(result);
@@ -109,8 +112,8 @@ function App() {
           <div className="flex items-center gap-3 bg-teal-50 border border-teal-200 rounded-xl px-4 py-3">
             <Clock className="w-5 h-5 text-teal-600 shrink-0" />
             <p className="text-sm text-teal-800">
-              Current time: <span className="font-semibold">{formatTime(currentTime)}</span> —
-              bookings must start after this.
+              {clock.isTest ? "Test clock" : "Current time"}:{" "}
+              <span className="font-semibold">{formatTime(clock.now)}</span> — bookings must start after this.
             </p>
           </div>
 
@@ -204,6 +207,20 @@ function App() {
                 className="w-4 h-4 accent-teal-600"
               />
               <span className="text-sm font-medium text-slate-700">Room is blocked</span>
+            </label>
+
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500">
+                Test clock (optional, HH:MM) — replaces the current time for testing
+              </span>
+              <input
+                type="text"
+                inputMode="numeric"
+                placeholder="empty = real clock"
+                value={testClock}
+                onChange={(e) => setTestClock(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-dashed border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500"
+              />
             </label>
 
             <div className="flex items-center gap-2 text-xs text-slate-500 bg-slate-50 rounded-lg px-3 py-2.5">
