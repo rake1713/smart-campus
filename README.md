@@ -192,6 +192,40 @@ Simulated parts: bookings are a static array, the rules are a JS object (no visu
 rule for overlap), start time is a text input with a regex, tests run in a hand-made
 harness with "now" fixed at 14:00.
 
-### Known issue
+### Known issue (fixed in Assignment 6)
 
-`npm audit --omit=dev` reports 1 high (`ws`, via the unused `@supabase/supabase-js`).
+`npm audit --omit=dev` reported 1 high (`ws`, via the unused `@supabase/supabase-js`).
+Removed in Assignment 6 (commit 8fe4094), now 0 runtime vulnerabilities.
+
+## Assignment 6 — code vs low-code, agentic review, security
+
+Branch `assignment-6`, tag `baseline` = d96ff95 (Practice 13 end state).
+
+### Layers (Task 2)
+
+- `src/lib/validation.ts` — input validation only: `validateDuration()`, `validateStartTime()`
+  (strict HH:MM, trimmed), error messages.
+- `src/lib/contract.ts` — core logic: `checkContract()` takes validated values and the
+  current time, calls `checkAvailability()` and returns `{ available, reasonCode, message }`.
+- `src/lib/present.ts` — output: `toResultView()` turns a result into heading, tone,
+  message and the "Reason code" line used by the result panel in `App.tsx`.
+- `src/lib/defaults.ts` — default start time for the form (never later than 23:59).
+
+### Build and run
+
+```bash
+npm ci
+npm run dev          # http://localhost:5173
+npx vitest run       # 102 tests
+npm run typecheck && npm run lint && npm run build
+npx vite preview     # serves dist on http://localhost:4173
+npm audit --omit=dev # found 0 vulnerabilities
+```
+
+### Fixes after the agentic review
+
+- F1 `0ff2938` end time 24:00 was shown as "12:00 PM", now "12:00 AM".
+- F2 `54ba0fc` start time must be strict HH:MM (":" or "15:" were accepted as times).
+- F3 `dc6c356` default start time late in the evening was "24:00"/"24:30" (invalid).
+- F11 `8fe4094` unused `@supabase/supabase-js` removed (only runtime vulnerability).
+- `45b1642` regression tests for the findings (`src/lib/review-verify.test.ts`).

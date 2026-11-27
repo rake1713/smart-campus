@@ -6,7 +6,13 @@ A student checks if a room is free for a chosen time slot.
 
 ## Structure
 - src/lib/availability.ts: pure booking rules (checkAvailability, intervalsOverlap, time helpers)
-- src/lib/availability.test.ts: Vitest regression tests (T01–T19, R01–R08; 30 tests)
+- src/lib/availability.test.ts: Vitest regression tests for the booking rules
+- src/lib/validation.ts: input validation (duration, strict HH:MM start time)
+- src/lib/contract.ts: core logic checkContract() (start + duration + blocked switch)
+- src/lib/present.ts: output view for the result panel
+- src/lib/defaults.ts: default start time (max 23:59)
+- src/lib/reasons.ts: the list of reason codes
+- src/lib/*.test.ts: contract, layers, review-verify and dependency tests (102 tests in total)
 - src/lib/explain/prompt.ts: short system instruction for the explanation LLM
 - src/lib/explain/mockAdapter.ts: mock adapter, builds text only from structured input; clearly labeled [MOCK]
 - src/lib/explain/types.ts: ExplainRequest/ExplainResponse types plus input/output validation helpers
