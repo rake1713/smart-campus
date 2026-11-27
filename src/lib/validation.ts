@@ -26,7 +26,7 @@ export function validateDuration(
 }
 
 export function validateStartTime(startTime: string | null | undefined): Validated<number> {
-  const minutes = timeStringToMinutes(String(startTime ?? ""));
+  const minutes = timeStringToMinutes(String(startTime ?? "").trim()); // trim like the low-code version
   if (!Number.isFinite(minutes)) {
     return { ok: false, reasonCode: "INVALID_TIME", message: INVALID_TIME_MESSAGE };
   }

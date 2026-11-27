@@ -80,14 +80,13 @@ export function checkAvailability(
   return { kind: "available", reasonCode: "AVAILABLE" };
 }
 
+// Strict HH:MM (00:00-23:59), same rule as the low-code version.
+const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
 export function timeStringToMinutes(time: string): number {
-  const parts = time.split(":");
-  if (parts.length !== 2) return NaN;
-  const [h, m] = parts.map(Number);
-  if (!Number.isInteger(h) || !Number.isInteger(m) || h < 0 || h > 23 || m < 0 || m > 59) {
-    return NaN;
-  }
-  return h * 60 + m;
+  const match = HHMM.exec(time);
+  if (!match) return NaN;
+  return Number(match[1]) * 60 + Number(match[2]);
 }
 
 function toHourMin(minutes: number): { h: number; m: number } {
