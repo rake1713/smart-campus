@@ -11,8 +11,9 @@ A student checks if a room is free for a chosen time slot.
 - src/lib/contract.ts: core logic checkContract() (start + duration + blocked switch)
 - src/lib/present.ts: output view for the result panel
 - src/lib/defaults.ts: default start time (max 23:59)
+- src/lib/clock.ts: optional test clock (HH:MM replaces the current time)
 - src/lib/reasons.ts: the list of reason codes
-- src/lib/*.test.ts: contract, layers, review-verify and dependency tests (102 tests in total)
+- src/lib/*.test.ts: contract, layers, review-verify and dependency tests (107 tests in total)
 - src/lib/explain/prompt.ts: short system instruction for the explanation LLM
 - src/lib/explain/mockAdapter.ts: mock adapter, builds text only from structured input; clearly labeled [MOCK]
 - src/lib/explain/types.ts: ExplainRequest/ExplainResponse types plus input/output validation helpers

@@ -216,11 +216,18 @@ Branch `assignment-6`, tag `baseline` = d96ff95 (Practice 13 end state).
 ```bash
 npm ci
 npm run dev          # http://localhost:5173
-npx vitest run       # 102 tests
+npx vitest run       # 107 tests
 npm run typecheck && npm run lint && npm run build
 npx vite preview     # serves dist on http://localhost:4173
 npm audit --omit=dev # found 0 vulnerabilities
 ```
+
+### Test clock
+
+Both versions have an optional "Test clock (HH:MM)" field. If it holds a valid time, the
+check uses it as "now" instead of the real clock (`src/lib/clock.ts`, in Appsmith the
+TestClockInput widget passed to `Checker.check`). The rules are the same; empty field = real clock.
+The common test suite (T1-T11) runs with the test clock at 14:00, T12 with the real clock.
 
 ### Fixes after the agentic review
 
