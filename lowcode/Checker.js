@@ -6,6 +6,7 @@ export default {
 	],
 	MAX_MINUTES: 120,
 
+	// strict HH:MM, 00:00-23:59, spaces trimmed
 	toMinutes (hhmm) {
 		const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(hhmm || "").trim());
 		return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
@@ -21,9 +22,15 @@ export default {
 		return d.getHours() * 60 + d.getMinutes();
 	},
 
-	// Same check order as the code-based contract
-	check (startTime, durationText, roomBlocked, now) {
-		const current = (now === undefined) ? this.nowMinutes() : now;
+	// test clock: valid HH:MM replaces the current time, empty or invalid = real clock
+	resolveNow (testClock) {
+		const t = this.toMinutes(testClock);
+		return Number.isNaN(t) ? this.nowMinutes() : t;
+	},
+
+	// same check order as the code-based contract
+	check (startTime, durationText, roomBlocked, testClock) {
+		const current = this.resolveNow(testClock);
 		const dur = String(durationText ?? "").trim() === "" ? NaN : Number(durationText);
 		if (!Number.isInteger(dur) || dur <= 0) {
 			return { available: false, reasonCode: "INVALID_DURATION", message: "Duration must be a whole number of minutes greater than 0." };
@@ -50,33 +57,5 @@ export default {
 			return { available: false, reasonCode: "OVERLAP", message: "Overlaps with \"" + c.title + "\" (" + c.start + "-" + c.end + ")." };
 		}
 		return { available: true, reasonCode: "AVAILABLE", message: "\"Design Studio\" is available from " + this.fmt(start) + " to " + this.fmt(end) + " (" + dur + " min)." };
-	},
-
-	// The 8 shared tests, fixed now = 14:00 (840 min)
-	runTests () {
-		const before = JSON.stringify(this.bookings);
-		const cases = [
-			["T1", "15:00", "60", false, "AVAILABLE"],
-			["T2", "17:30", "60", false, "OVERLAP"],
-			["T3", "15:00", "60", true, "ROOM_BLOCKED"],
-			["T4", "15:00", "0", false, "INVALID_DURATION"],
-			["T5", "15:00", "121", false, "TOO_LONG"],
-			["T6", "10:00", "60", false, "PAST_TIME"],
-			["T7", "16:00", "60", false, "AVAILABLE"]
-		];
-		const rows = cases.map(c => {
-			const r = this.check(c[1], c[2], c[3], 840);
-			return { test: c[0], input: c[1] + " / " + c[2] + (c[3] ? " / blocked" : ""), expected: c[4], observed: r.reasonCode, pass: r.reasonCode === c[4] };
-		});
-		const same = JSON.stringify(this.bookings) === before;
-		rows.push({ test: "T8", input: "bookings after T1-T7", expected: "unchanged", observed: same ? "unchanged" : "changed", pass: same });
-		return rows;
-	},
-
-	// One line per test, easier to read in the Response panel
-	summary () {
-		const rows = this.runTests();
-		const passed = rows.filter(r => r.pass).length;
-		return rows.map(r => r.test + " | " + r.input + " | expected " + r.expected + " | observed " + r.observed + " | " + (r.pass ? "PASS" : "FAIL")).concat(["Passed: " + passed + " / " + rows.length]);
 	}
 }

@@ -184,8 +184,8 @@ Run: `npm install && npx vitest run` → 3 files, 63 tests.
 
 ### Low-code (Appsmith)
 
-- `lowcode/smart-campus-low-code.json` — Appsmith export (Import application in Appsmith).
-- `lowcode/Checker.js` — the JS object with the rules and the T1–T8 harness (`summary()`).
+- `lowcode/smart-campus-low-code-a6.json` — Appsmith export of the app rebuilt in Assignment 6 (Import application in Appsmith).
+- `lowcode/Checker.js` — the JS object with the rules (copy of the one in the export).
 - `lowcode/contract.md` — the shared contract and test list.
 
 Simulated parts: bookings are a static array, the rules are a JS object (no visual
@@ -226,7 +226,7 @@ npm audit --omit=dev # found 0 vulnerabilities
 
 Both versions have an optional "Test clock (HH:MM)" field. If it holds a valid time, the
 check uses it as "now" instead of the real clock (`src/lib/clock.ts`, in Appsmith the
-TestClockInput widget passed to `Checker.check`). The rules are the same; empty field = real clock.
+TestClockInput widget passed to `Checker.check`, which calls `Checker.resolveNow`). The rules are the same; empty field = real clock.
 The common test suite (T1-T11) runs with the test clock at 14:00, T12 with the real clock.
 
 ### Fixes after the agentic review
