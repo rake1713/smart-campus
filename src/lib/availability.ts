@@ -94,6 +94,12 @@ function toHourMin(minutes: number): { h: number; m: number } {
   return { h: Math.floor(minutes / 60), m: minutes % 60 };
 }
 
+// 24:00 (end of day) is shown as midnight, i.e. 12:00 AM, not 12:00 PM.
+function to12h(h: number): { displayH: number; period: "AM" | "PM" } {
+  const h24 = h % 24;
+  return { displayH: h24 % 12 === 0 ? 12 : h24 % 12, period: h24 >= 12 ? "PM" : "AM" };
+}
+
 export function minutesToTimeString(minutes: number): string {
   const { h, m } = toHourMin(minutes);
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
@@ -101,14 +107,12 @@ export function minutesToTimeString(minutes: number): string {
 
 export function formatTime(minutes: number): string {
   const { h, m } = toHourMin(minutes);
-  const period = h >= 12 ? "PM" : "AM";
-  const displayH = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  const { displayH, period } = to12h(h);
   return `${displayH}:${String(m).padStart(2, "0")} ${period}`;
 }
 
 export function formatTimeShort(minutes: number): string {
   const { h } = toHourMin(minutes);
-  const period = h >= 12 ? "PM" : "AM";
-  const displayH = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  const { displayH, period } = to12h(h);
   return `${displayH} ${period}`;
 }
