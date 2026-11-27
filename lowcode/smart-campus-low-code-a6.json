@@ -5,7 +5,7 @@
   "serverSchemaVersion": 13,
   "exportedApplication": {
     "name": "Smart Campus Low-code A6",
-    "isPublic": false,
+    "isPublic": true,
     "pages": [
       {
         "id": "Page1",
