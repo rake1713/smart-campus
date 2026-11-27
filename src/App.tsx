@@ -23,6 +23,7 @@ import {
 import { checkContract } from "@/lib/contract";
 import type { ContractResult } from "@/lib/contract";
 import { toResultView } from "@/lib/present";
+import { defaultStartTime } from "@/lib/defaults";
 
 function minutesNow(): number {
   const now = new Date();
@@ -43,9 +44,7 @@ function App() {
 
   const [selectedRoomId, setSelectedRoomId] = useState<string>(initialRooms[0].id);
   const [roomBlocked, setRoomBlocked] = useState<boolean>(initialRooms[0].isBlocked);
-  const [startTime, setStartTime] = useState<string>(
-    minutesToTimeString(Math.ceil(currentTime / 30) * 30 + 30)
-  );
+  const [startTime, setStartTime] = useState<string>(() => defaultStartTime(currentTime));
   const [duration, setDuration] = useState<string>("60");
 
   const selectedRoom = useMemo(
